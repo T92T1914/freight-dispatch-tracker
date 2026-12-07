@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}All shipments | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-1">All shipments</h1>
+<p class="text-body-secondary mb-3">
+  Read only in this prototype. Creating, searching and correcting shipments from this page is the next milestone.
+</p>
+
+{% if page.object_list %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Shipment</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Status</th>
+          <th scope="col">Driver</th>
+          <th scope="col">Deliver by</th>
+          <th scope="col">Last update</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for shipment in page.object_list %}
+          <tr>
+            <td><a href="{% url 'shipment_detail' shipment.shipment_number %}">{{ shipment.shipment_number }}</a></td>
+            <td>{{ shipment.customer_label }}</td>
+            <td>{% include "shipments/_status.html" with status=shipment.status label=shipment.get_status_display %}</td>
+            <td>{% for assignment in shipment.open_assignments %}{{ assignment.driver.display_name }}{% empty %}<span class="text-body-secondary">Unassigned</span>{% endfor %}</td>
+            <td>{{ shipment.scheduled_delivery|date:"M j, g:i A T" }}</td>
+            <td>{{ shipment.latest_update|date:"M j, g:i A T" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "shipments/_pagination.html" %}
+{% else %}
+  <div class="alert alert-secondary" role="status">No shipments yet.</div>
+{% endif %}
+{% endblock %}

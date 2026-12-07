@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}My shipments | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-1">My shipments</h1>
+<p class="text-body-secondary mb-3">Ordered by scheduled delivery. Times are shown in Central Time.</p>
+
+{% if page.object_list %}
+  <div class="vstack gap-2">
+    {% for shipment in page.object_list %}
+      <a class="card shipment-card text-decoration-none" href="{% url 'shipment_detail' shipment.shipment_number %}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <span class="fw-semibold">{{ shipment.shipment_number }}</span>
+            {% include "shipments/_status.html" with status=shipment.status label=shipment.get_status_display %}
+          </div>
+          <div class="small mt-1">{{ shipment.pickup_location }} to {{ shipment.delivery_location }}</div>
+          <div class="small text-body-secondary">
+            Deliver by {{ shipment.scheduled_delivery|date:"M j, g:i A T" }}
+            {% if shipment.latest_update %}<br>Last update {{ shipment.latest_update|date:"M j, g:i A T" }}{% endif %}
+          </div>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+  {% include "shipments/_pagination.html" %}
+{% else %}
+  <div class="alert alert-secondary" role="status">
+    No shipments are assigned to you right now. A dispatcher will assign your next load.
+  </div>
+{% endif %}
+{% endblock %}
