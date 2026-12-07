@@ -141,7 +141,9 @@ def record_driver_action(*, driver, shipment_number, action, expected_version, t
     )
     try:
         with transaction.atomic():
+            # 1. Lock the row so concurrent saves on this shipment take turns.
             shipment = Shipment.objects.select_for_update().filter(shipment_number=number).first()
+            # 2. Only the active, currently assigned driver gets any further.
             is_assignee = (
                 shipment is not None
                 and driver.is_active
@@ -151,20 +153,24 @@ def record_driver_action(*, driver, shipment_number, action, expected_version, t
             if not is_assignee:
                 raise AccessDenied("That shipment isn't assigned to you.")
 
+            # 3. A known token is a retry. Return its saved result instead of saving again.
             earlier = SubmissionToken.objects.select_related("event").filter(token=token).first()
             if earlier is not None:
                 if earlier.payload_hash != digest or earlier.event.actor_id != driver.pk:
                     raise TokenReused("This form was already used for a different change. Reload and try again.")
                 return SaveResult(shipment=shipment, event=earlier.event, replayed=True)
 
+            # 4. Someone else saved first if the version moved on.
             if shipment.record_version != int(expected_version):
                 raise VersionConflict(shipment.record_version)
 
+            # 5. The status rules decide what this action is allowed to change.
             try:
                 change = rules.plan_driver_action(shipment.status, action, note)
             except rules.RuleViolation as exc:
                 raise RuleRejected(str(exc)) from exc
 
+            # 6. Status, version, history event and token commit together or not at all.
             old_version = shipment.record_version
             shipment.status = change.new_status
             shipment.record_version = old_version + 1

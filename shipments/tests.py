@@ -1,15 +1,19 @@
 """The driver workflow through the web pages, the way a browser would use it."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
 
+from django.contrib.sessions.models import Session
+from django.db import DatabaseError
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
+from unittest import mock
 
 from . import rules
 from .factories import TEST_PASSWORD, act, make_shipment, make_user
-from .models import HistoryEvent
+from .models import HistoryEvent, SubmissionToken
 
 
 class ViewTestCase(TestCase):
@@ -68,6 +72,19 @@ class SignInTests(ViewTestCase):
         self.assertEqual(cookie["samesite"], "Lax")
         self.assertEqual(cookie["max-age"], 1800)
 
+    def test_session_expires_after_30_minutes_without_activity(self):
+        self.client.post(reverse("login"), {"username": "drew_driver", "password": TEST_PASSWORD})
+        self.assertEqual(self.client.get(reverse("driver_shipments")).status_code, 200)
+        Session.objects.update(expire_date=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.client.get(reverse("driver_shipments")).status_code, 302)
+
+    def test_old_session_cookie_is_dead_after_logout(self):
+        self.client.post(reverse("login"), {"username": "drew_driver", "password": TEST_PASSWORD})
+        old_session = self.client.cookies["sessionid"].value
+        self.client.post(reverse("logout"))
+        self.client.cookies["sessionid"] = old_session
+        self.assertEqual(self.client.get(reverse("driver_shipments")).status_code, 302)
+
     def test_logout_needs_post(self):
         self.client.force_login(self.driver)
         self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
@@ -85,6 +102,22 @@ class DriverPageTests(ViewTestCase):
         self.assertContains(response, "FDT-1001")
         self.assertNotContains(response, "FDT-1002")
         self.assertNotContains(response, "FDT-1003")
+
+    def test_list_shows_pickup_and_delivery_times(self):
+        response = self.client.get(reverse("driver_shipments"))
+        self.assertContains(response, "Pickup Dec 8, 8:00 AM CST")
+        self.assertContains(response, "Deliver by Dec 8, 12:00 PM CST")
+
+    def test_list_pages_hold_25_in_delivery_order(self):
+        for i in range(25):
+            make_shipment(self.dispatcher, f"FDT-3{i:03d}", driver=self.driver, hours=1 + i)
+        first = self.client.get(reverse("driver_shipments"))
+        second = self.client.get(reverse("driver_shipments") + "?page=2")
+        self.assertEqual(len(first.context["page"].object_list), 25)
+        self.assertEqual([s.shipment_number for s in second.context["page"].object_list], ["FDT-3024"])
+        # FDT-1001 and FDT-3003 are both due at 18:00 UTC, so the shipment number breaks the tie.
+        numbers = [s.shipment_number for s in first.context["page"].object_list]
+        self.assertEqual(numbers[:5], ["FDT-3000", "FDT-3001", "FDT-3002", "FDT-1001", "FDT-3003"])
 
     def test_driver_with_nothing_assigned_sees_empty_state(self):
         self.client.force_login(make_user("new_driver", "driver"))
@@ -151,6 +184,14 @@ class DriverPageTests(ViewTestCase):
         self.assertEqual(response.status_code, 400)
         response = self.post_update(self.mine, "teleport")
         self.assertEqual(response.status_code, 400)
+
+    def test_database_failure_shows_a_visible_error_and_saves_nothing(self):
+        with mock.patch.object(SubmissionToken.objects, "create", side_effect=DatabaseError("simulated failure")):
+            with self.assertLogs("shipments.views", level="ERROR"):
+                response = self.post_update(self.mine, rules.PICKUP)
+        self.assertContains(response, "safe to try again", status_code=503)
+        self.mine.refresh_from_db()
+        self.assertEqual((self.mine.status, self.mine.record_version), (rules.PLANNED, 2))
 
     def test_update_url_needs_post(self):
         self.assertEqual(self.client.get(self.update_url(self.mine)).status_code, 405)

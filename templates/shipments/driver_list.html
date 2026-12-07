@@ -15,8 +15,9 @@
             <span class="fw-semibold">{{ shipment.shipment_number }}</span>
             {% include "shipments/_status.html" with status=shipment.status label=shipment.get_status_display %}
           </div>
-          <div class="small mt-1">{{ shipment.pickup_location }} to {{ shipment.delivery_location }}</div>
-          <div class="small text-body-secondary">
+          <div class="mt-1">{{ shipment.pickup_location }} to {{ shipment.delivery_location }}</div>
+          <div class="text-body-secondary">
+            Pickup {{ shipment.scheduled_pickup|date:"M j, g:i A T" }}<br>
             Deliver by {{ shipment.scheduled_delivery|date:"M j, g:i A T" }}
             {% if shipment.latest_update %}<br>Last update {{ shipment.latest_update|date:"M j, g:i A T" }}{% endif %}
           </div>

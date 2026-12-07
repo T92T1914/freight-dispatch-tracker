@@ -1,3 +1,4 @@
+import logging
 import uuid
 from functools import wraps
 
@@ -5,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import DatabaseError
 from django.db.models import Max, Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,6 +16,7 @@ from . import rules, services
 from .models import Assignment, Shipment
 
 PAGE_SIZE = 25
+logger = logging.getLogger(__name__)
 
 
 def driver_required(view):
@@ -145,6 +148,12 @@ def record_update(request, number):
     except (services.TokenReused, services.RuleRejected) as exc:
         shipment = _visible_shipment(request.user, number)
         return _render_detail(request, shipment, status=400, error=str(exc), note=note)
+    except DatabaseError:
+        # The transaction rolled back, so nothing was saved. Say so plainly (FR18).
+        logger.exception("Driver update failed for shipment %s", number)
+        shipment = _visible_shipment(request.user, number)
+        error = "The update wasn't saved because of a database problem. Nothing changed, so it's safe to try again."
+        return _render_detail(request, shipment, status=503, error=error, note=note)
 
     if result.replayed:
         messages.info(request, "That update was already saved. Showing the saved result.")

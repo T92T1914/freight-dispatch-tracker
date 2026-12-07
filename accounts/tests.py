@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -34,3 +35,14 @@ class AccountTests(TestCase):
         self.assertRedirects(self.client.get(reverse("home")), reverse("dispatcher_shipments"))
         self.client.force_login(driver)
         self.assertRedirects(self.client.get(reverse("home")), reverse("driver_shipments"))
+
+    def test_password_policy(self):
+        # NFR3: at least 12 characters, not a common password, stored only as a hash.
+        for bad in ("abcdefghij1", "password1234"):
+            with self.subTest(password=bad):
+                with self.assertRaises(ValidationError):
+                    validate_password(bad)
+        validate_password("river-tile-58")
+        user = User.objects.create_user("hash_check", password="river-tile-58", display_name="Hash", role="driver")
+        self.assertTrue(user.password.startswith("pbkdf2_sha256$"))
+        self.assertNotIn("river-tile-58", user.password)

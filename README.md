@@ -8,11 +8,11 @@ This repository is the first working prototype. The driver side works from sign 
 
 ## What works now
 
-- **Sign in by role.** Dispatchers and drivers sign in with a username and password. Usernames are case insensitive. A session ends after 30 minutes without activity, and the session cookie is HttpOnly and SameSite=Lax (and Secure whenever debug mode is off).
-- **My shipments.** A driver sees only the shipments currently assigned to them, ordered by scheduled delivery and then shipment number, 25 per page. A driver with nothing assigned sees an empty state instead of a blank page.
+- **Sign in by role.** Dispatchers and drivers sign in with a username and password. Usernames are case insensitive, and passwords need at least 12 characters. A session ends after 30 minutes without activity, and the session cookie is HttpOnly and SameSite=Lax (and Secure whenever debug mode is off).
+- **My shipments.** A driver sees only the shipments currently assigned to them, with locations, scheduled pickup and delivery times, status and latest update, ordered by scheduled delivery and then shipment number, 25 per page. A driver with nothing assigned sees an empty state instead of a blank page.
 - **One next step at a time.** The detail page shows the shipment, its current driver and its full history. The driver gets one button for the next status (Planned to Picked Up to In Transit to Delivered) and can't skip a step or go backward.
 - **Delay reports.** A driver can file a delay note of 1 to 500 characters (trimmed) at any status before delivery. The status stays the same.
-- **Safe saves.** If two saves start from the same version of a shipment, the first one wins and the second gets a conflict page with a reload link instead of quietly overwriting it. A double tap or a retried request saves only once.
+- **Safe saves.** If two saves start from the same version of a shipment, the first one wins and the second gets a conflict page with a reload link instead of quietly overwriting it. Any delay note the driver typed stays in the form. A double tap or a retried request saves only once, and a database failure shows a plain error saying nothing was saved.
 - **Append only history.** Every change writes a history event with who made it, when, and the old and new values. PostgreSQL triggers refuse any UPDATE or DELETE on the history and token tables, so even a bulk query can't rewrite the record.
 - **Central Time display.** Times are stored in UTC and shown in America/Chicago with CST or CDT, so the label is correct on both sides of a daylight saving change.
 - **Dispatcher list.** A dispatcher sees every shipment with its status, driver and latest update, and can open any shipment's history.
@@ -66,6 +66,8 @@ python manage.py seed_demo --password "pick a demo password"
 python manage.py runserver
 ```
 
+The demo password has to pass the same rules as any password: at least 12 characters, not a common password and not all numbers.
+
 Open http://127.0.0.1:8000/ and sign in as `drew_driver` (a driver with three shipments), `riley_driver`, or `dana_dispatch` (the dispatcher), using the demo password you picked. All of the people, companies and loads in the demo data are made up.
 
 ### Settings
@@ -88,7 +90,9 @@ Open http://127.0.0.1:8000/ and sign in as `drew_driver` (a driver with three sh
 python manage.py test
 ```
 
-One command runs all 64 tests. They cover the status rules, the save service (retries, conflicts, access checks and a forced failure halfway through a save that must roll back completely), the database triggers, every page and its error codes, CSRF enforcement, sign in and sign out, and Central Time labels in winter and summer.
+One command runs all 70 tests. They cover the status rules, the save service (retries, conflicts, access checks and a forced failure halfway through a save that must roll back completely), the database triggers, every page and its error codes, CSRF enforcement, sign in, sign out and session expiry, the password rules, paging, and Central Time labels in winter and summer.
+
+[docs/traceability.md](docs/traceability.md) maps each requirement in the specification to the tests that cover it, and marks which requirements aren't built yet.
 
 `shipments/test_concurrency.py` starts real concurrent saves in separate threads against PostgreSQL. It checks that two saves from the same version produce exactly one success and one conflict, and that the same submission sent twice at once saves once. With the row lock removed from the service, two of those three tests fail, so they exercise the lock and not only the happy path.
 
