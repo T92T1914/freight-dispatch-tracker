@@ -46,7 +46,7 @@ These are planned for the next milestones and are not in this prototype:
 
 You need Python 3.10 or newer and PostgreSQL 14 or newer. The project is tested on Python 3.13, with PostgreSQL 17 in CI and PostgreSQL 18 locally.
 
-These commands are for PowerShell on Windows. On macOS or Linux, activate with `source .venv/bin/activate` and set variables with `export NAME=value`.
+These commands are for PowerShell on Windows. On macOS or Linux, activate with `source .venv/bin/activate` and set variables with `export NAME=value`. The Windows steps were last followed from a fresh clone on December 7, 2026: the demo data loaded, the sign in page loaded and all 70 tests passed.
 
 ```powershell
 git clone https://github.com/T92T1914/freight-dispatch-tracker.git
@@ -56,10 +56,11 @@ py -3.13 -m venv .venv
 pip install -r requirements.txt
 ```
 
-Create an empty database, then point the app at it. Use your own PostgreSQL user and password.
+Create an empty database, then point the app at it. Use your own PostgreSQL user and password. `createdb` comes with PostgreSQL, but on Windows it may not be on the PATH, so the command below calls it from PostgreSQL's `bin` folder. Change `18` in that path to the version you installed.
 
 ```powershell
-createdb -U postgres freight_dispatch
+$pg = "C:\Program Files\PostgreSQL\18\bin"
+& "$pg\createdb.exe" -U postgres freight_dispatch
 $env:DJANGO_DEBUG = "1"
 $env:DB_USER = "postgres"
 $env:DB_PASSWORD = "your postgres password"
