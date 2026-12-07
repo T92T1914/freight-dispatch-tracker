@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shipment.shipment_number }} | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<p class="mb-2">
+  {% if user.is_driver %}
+    <a href="{% url 'driver_shipments' %}">Back to my shipments</a>
+  {% else %}
+    <a href="{% url 'dispatcher_shipments' %}">Back to all shipments</a>
+  {% endif %}
+</p>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h3 m-0">{{ shipment.shipment_number }}</h1>
+  {% include "shipments/_status.html" with status=shipment.status label=status_label %}
+</div>
+
+{% if error %}
+  <div class="alert {% if conflict %}alert-warning{% else %}alert-danger{% endif %}" role="alert">
+    {{ error }}
+    {% if conflict %}
+      <a class="alert-link d-inline-block mt-1" href="{% url 'shipment_detail' shipment.shipment_number %}">Reload this shipment</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-12 col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <dl class="row mb-0 small-dl">
+          <dt class="col-5">Customer</dt><dd class="col-7">{{ shipment.customer_label }}</dd>
+          <dt class="col-5">Pickup</dt>
+          <dd class="col-7">{{ shipment.pickup_location }}<br>
+            <span class="text-body-secondary">{{ shipment.scheduled_pickup|date:"M j, Y, g:i A T" }}</span></dd>
+          <dt class="col-5">Delivery</dt>
+          <dd class="col-7">{{ shipment.delivery_location }}<br>
+            <span class="text-body-secondary">{{ shipment.scheduled_delivery|date:"M j, Y, g:i A T" }}</span></dd>
+          <dt class="col-5">Driver</dt>
+          <dd class="col-7">{% if current %}{{ current.driver.display_name }}{% else %}Unassigned{% endif %}</dd>
+          <dt class="col-5">Record version</dt><dd class="col-7 mb-0">{{ shipment.record_version }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  {% if can_update %}
+  <div class="col-12 col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">Update this shipment</h2>
+        {% if next_action %}
+          <form method="post" action="{% url 'record_update' shipment.shipment_number %}" class="mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="{{ next_action }}">
+            <input type="hidden" name="expected_version" value="{{ shipment.record_version }}">
+            <input type="hidden" name="token" value="{{ progress_token }}">
+            <button class="btn btn-primary w-100 tap" type="submit">{{ next_action_label }}</button>
+          </form>
+        {% else %}
+          <p class="text-body-secondary">This shipment is delivered. No more updates are needed.</p>
+        {% endif %}
+
+        {% if can_report_delay %}
+          <form method="post" action="{% url 'record_update' shipment.shipment_number %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delay">
+            <input type="hidden" name="expected_version" value="{{ shipment.record_version }}">
+            <input type="hidden" name="token" value="{{ delay_token }}">
+            <label class="form-label" for="id_note">Delay note</label>
+            <textarea class="form-control mb-1" id="id_note" name="note" rows="3"
+                      maxlength="{{ note_max }}" required aria-describedby="note_help">{{ note }}</textarea>
+            <div id="note_help" class="form-text mb-2">The status stays the same. Up to {{ note_max }} characters.</div>
+            <button class="btn btn-outline-secondary w-100 tap" type="submit">Report a delay</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<h2 class="h5 mt-4">History</h2>
+{% include "shipments/_history.html" %}
+{% endblock %}

@@ -1,0 +1,58 @@
+/* Small additions on top of Bootstrap. */
+
+body {
+  background: #f5f6f8;
+}
+
+.app-nav {
+  background: #1f2a44;
+}
+
+.app-nav .navbar-brand,
+.app-nav .navbar-text {
+  color: #fff;
+}
+
+/* Touch targets at least 44 px tall for drivers using a phone. */
+.tap {
+  min-height: 44px;
+}
+
+.shipment-card {
+  color: inherit;
+}
+
+.shipment-card:hover,
+.shipment-card:focus-visible {
+  border-color: #0d6efd;
+}
+
+.status {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-planned {
+  background: #e2e3e5;
+  color: #41464b;
+}
+
+.status-picked_up {
+  background: #cfe2ff;
+  color: #052c65;
+}
+
+.status-in_transit {
+  background: #fff3cd;
+  color: #664d03;
+}
+
+.status-delivered {
+  background: #d1e7dd;
+  color: #0a3622;
+}
+
+.history-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

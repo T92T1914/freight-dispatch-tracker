@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-sm-8 col-md-6 col-lg-4">
+    <h1 class="h3 mb-3">Sign in</h1>
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        Those details didn't match an active account. Check the username and password and try again.
+      </div>
+    {% endif %}
+    <form method="post" action="{% url 'login' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="mb-3">
+        <label class="form-label" for="id_username">Username</label>
+        <input class="form-control tap" type="text" name="username" id="id_username"
+               value="{{ form.username.value|default:'' }}" maxlength="30"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="id_password">Password</label>
+        <input class="form-control tap" type="password" name="password" id="id_password"
+               autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary w-100 tap" type="submit">Sign in</button>
+    </form>
+    <p class="text-body-secondary small mt-3">
+      Accounts are created by a dispatcher. Sessions end after 30 minutes without activity.
+    </p>
+  </div>
+</div>
+{% endblock %}

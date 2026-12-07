@@ -1,0 +1,60 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fdt
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: freight_dispatch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fdt"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DJANGO_SECRET_KEY: ci-only-key-not-used-anywhere-else
+      DB_NAME: freight_dispatch
+      DB_USER: fdt
+      DB_PASSWORD: ci-only-password
+      DB_HOST: localhost
+      DB_PORT: "5432"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Show the database server version
+        run: >-
+          python manage.py shell -c
+          "from django.db import connection; c = connection.cursor(); c.execute('select version()'); print(c.fetchone()[0])"
+
+      - name: Check settings and migrations
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Run the test suite
+        run: python manage.py test --noinput -v 2

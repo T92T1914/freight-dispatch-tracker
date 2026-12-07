@@ -1,0 +1,14 @@
+<ol class="list-group history">
+  {% for event in history %}
+    <li class="list-group-item d-flex flex-column">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <span class="fw-semibold">{{ event.summary }}</span>
+        <span class="small text-body-secondary">{{ event.occurred_at|date:"M j, Y, g:i A T" }}</span>
+      </div>
+      <span class="small text-body-secondary">by {{ event.actor.display_name }}</span>
+      {% if event.note %}<p class="mb-0 mt-1 history-note">{{ event.note }}</p>{% endif %}
+    </li>
+  {% empty %}
+    <li class="list-group-item">No history yet.</li>
+  {% endfor %}
+</ol>
