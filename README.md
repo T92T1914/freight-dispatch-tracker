@@ -21,6 +21,8 @@ This repository is the first working prototype. The driver side works from sign 
 | --- | --- | --- |
 | ![Pickup saved](docs/screenshots/pickup-saved-phone.png) | ![Conflict page](docs/screenshots/conflict-phone.png) | ![History on desktop](docs/screenshots/history-desktop.png) |
 
+![Dispatcher's read only list of every shipment](docs/screenshots/dispatcher-list-desktop.png)
+
 ## How a driver update is saved
 
 All shipment changes go through `shipments/services.py`. A driver update runs in one database transaction in this order:
