@@ -71,6 +71,11 @@ class DelayReportTests(SimpleTestCase):
                 with self.assertRaisesMessage(rules.RuleViolation, "Enter a delay note."):
                     rules.plan_driver_action(rules.PICKED_UP, rules.DELAY, note)
 
+    def test_note_with_a_null_character_is_refused(self):
+        # PostgreSQL can't store one in text, so trying again would never work.
+        with self.assertRaisesMessage(rules.RuleViolation, "a character that can't be saved"):
+            rules.plan_driver_action(rules.PICKED_UP, rules.DELAY, "Flat\x00 tire")
+
     def test_note_length_limit_applies_after_trimming(self):
         at_limit = "x" * rules.NOTE_MAX_LENGTH
         self.assertEqual(rules.plan_driver_action(rules.PLANNED, rules.DELAY, f"  {at_limit}  ").note, at_limit)

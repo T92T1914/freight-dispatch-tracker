@@ -177,6 +177,21 @@ class DriverPageTests(ViewTestCase):
         response = self.post_update(self.mine, rules.DELAY, note="   ")
         self.assertContains(response, "Enter a delay note.", status_code=400)
 
+    def test_delay_note_with_a_null_character_is_refused(self):
+        response = self.post_update(self.mine, rules.DELAY, note="Flat\x00 tire")
+        self.assertContains(response, "Remove it and try again.", status_code=400)
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.record_version, 2)
+
+    def test_address_that_cannot_be_a_shipment_number_is_not_found(self):
+        for number in ("%00", "FDT-1001%00", "FDT_1001", "x" * 31):
+            with self.subTest(number=number):
+                self.assertEqual(self.client.get(f"/shipments/{number}/").status_code, 404)
+                self.assertEqual(self.client.post(f"/shipments/{number}/update/").status_code, 404)
+
+    def test_lowercase_shipment_number_still_opens(self):
+        self.assertContains(self.client.get("/shipments/fdt-1001/"), "FDT-1001")
+
     def test_broken_form_fields_are_refused(self):
         response = self.client.post(
             self.update_url(self.mine), {"action": rules.PICKUP, "expected_version": "two", "token": "x"}
