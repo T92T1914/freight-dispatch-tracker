@@ -79,6 +79,8 @@ def plan_driver_action(status, action, note=""):
             raise RuleViolation("A delivered shipment can't take a delay report.")
         if not text:
             raise RuleViolation("Enter a delay note.")
+        if chr(0) in text:
+            raise RuleViolation("The note has a character that can't be saved. Remove it and try again.")
         if len(text) > NOTE_MAX_LENGTH:
             raise RuleViolation(f"Keep the delay note to {NOTE_MAX_LENGTH} characters or fewer.")
         return PlannedChange(EVENT_DELAY, status, status, text)

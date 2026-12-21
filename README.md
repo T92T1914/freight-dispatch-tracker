@@ -14,6 +14,7 @@ This repository is the first working prototype. The driver side works from sign 
 - **Delay reports.** A driver can file a delay note of 1 to 500 characters (trimmed) at any status before delivery. The status stays the same.
 - **Safe saves.** If two saves start from the same version of a shipment, the first one wins and the second gets a conflict page with a reload link instead of quietly overwriting it. Any delay note the driver typed stays in the form. A double tap or a retried request saves only once, and a database failure shows a plain error saying nothing was saved.
 - **Append only history.** Every change writes a history event with who made it, when, and the old and new values. PostgreSQL triggers refuse any UPDATE or DELETE on the history and token tables, so even a bulk query can't rewrite the record.
+- **Database outages.** When PostgreSQL is down, each connection attempt gives up after 3 seconds and the driver gets a plain page that says to check the shipment before resending an update. `/healthz` answers 200 while the app can reach its database and 503 when it can't, so a monitor can watch it.
 - **Central Time display.** Times are stored in UTC and shown in America/Chicago with CST or CDT, so the label is correct on both sides of a daylight saving change.
 - **Dispatcher list.** A dispatcher sees every shipment with its status, driver and latest update, and can open any shipment's history.
 
@@ -40,7 +41,7 @@ These are planned for the next milestones and are not in this prototype:
 
 - Dispatcher screens to create and deactivate accounts, create, search and correct shipments, and assign or reassign drivers. For now the `seed_demo` command creates demo data through the same services the pages use.
 - The dispatcher dashboard with counts by status and late shipments.
-- Deployment. The settings are ready for environment variables, but the app has only run locally and in CI.
+- Deployment. The app has run behind Waitress with debug off on one computer, but it has never been hosted.
 
 ## Run it locally
 
@@ -80,12 +81,29 @@ Open http://127.0.0.1:8000/ and sign in as `drew_driver` (a driver with three sh
 | `DJANGO_DEBUG` | off | Set to `1` for local development. |
 | `DJANGO_SECRET_KEY` | none | Required whenever debug is off. |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma separated host names. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | empty | Comma separated outside addresses, such as `https://dispatch.example.com`. Needed when a proxy changes the host name. |
+| `DJANGO_BEHIND_HTTPS_PROXY` | off | Set to `1` only behind a proxy that removes `X-Forwarded-Proto` from incoming requests and sets it itself. Without such a proxy, anyone could send that header. |
 | `DJANGO_SECURE_COOKIES` | on when debug is off | Marks the session and CSRF cookies Secure. |
 | `DB_NAME` | `freight_dispatch` | PostgreSQL database name. |
 | `DB_USER` | `postgres` | PostgreSQL user. |
 | `DB_PASSWORD` | empty | PostgreSQL password. |
-| `DB_HOST` | `localhost` | PostgreSQL host. |
+| `DB_HOST` | `localhost` | PostgreSQL host. On Windows, `127.0.0.1` halves the wait during an outage, because `localhost` is tried at two addresses. |
 | `DB_PORT` | `5432` | PostgreSQL port. |
+
+### Run it with debug off
+
+This is how a server would run the app. Django doesn't serve CSS with debug off, so `collectstatic` copies the files into `staticfiles/` and WhiteNoise serves them from there. Waitress is the web server, and it runs on Windows and Linux.
+
+```powershell
+$env:DJANGO_DEBUG = "0"
+$env:DJANGO_SECRET_KEY = "a long random value"
+$env:DJANGO_SECURE_COOKIES = "0"
+$env:DB_HOST = "127.0.0.1"
+python manage.py collectstatic --noinput
+waitress-serve --listen=127.0.0.1:8000 config.wsgi:application
+```
+
+`DJANGO_SECURE_COOKIES` is `0` here only because this is plain HTTP on one computer. Leave it unset anywhere else. Errors and refused requests are logged to the server window.
 
 ## Tests
 
@@ -93,7 +111,9 @@ Open http://127.0.0.1:8000/ and sign in as `drew_driver` (a driver with three sh
 python manage.py test
 ```
 
-One command runs all 70 tests. They cover the status rules, the save service (retries, conflicts, access checks and a forced failure halfway through a save that must roll back completely), the database triggers, every page and its error codes, CSRF enforcement, sign in, sign out and session expiry, the password rules, paging, and Central Time labels in winter and summer.
+One command runs all 83 tests. They cover the status rules, the save service (retries, conflicts, access checks and a forced failure halfway through a save that must roll back completely), the database triggers, every page and its error codes, CSRF enforcement, sign in, sign out and session expiry, the password rules, paging, and Central Time labels in winter and summer. `config/tests.py` covers running with debug off: a database that doesn't answer, the health check, the crash log, the CSS and signing in through an HTTPS proxy.
+
+The tests provoke errors on purpose, so 4xx and 5xx log lines during the run are expected. So is a WhiteNoise warning about a missing `staticfiles` folder if `collectstatic` hasn't run.
 
 [docs/traceability.md](docs/traceability.md) maps each requirement in the specification to the tests that cover it, and marks which requirements aren't built yet.
 
@@ -104,7 +124,8 @@ GitHub Actions runs the same command on every pull request against PostgreSQL 17
 ## Project layout
 
 ```
-accounts/     User model with the dispatcher and driver roles
+config/       Settings, addresses and the tests for running with debug off
+accounts/     User model with the dispatcher and driver roles, and the health check
 shipments/
   rules.py      Status rules, no database code
   services.py   Every change to a shipment, one transaction each
