@@ -37,7 +37,9 @@ class AccountTests(TestCase):
                 User.objects.create_user("odd_role", password="x" * 12, display_name="Odd", role="admin")
 
     def test_home_sends_each_role_to_its_own_list(self):
-        dispatcher = User.objects.create_user("dana_dispatch", password="x" * 12, display_name="Dana", role="dispatcher")
+        dispatcher = User.objects.create_user(
+            "dana_dispatch", password="x" * 12, display_name="Dana", role="dispatcher"
+        )
         driver = User.objects.create_user("drew_driver", password="x" * 12, display_name="Drew", role="driver")
         self.client.force_login(dispatcher)
         self.assertRedirects(self.client.get(reverse("home")), reverse("dispatcher_shipments"))

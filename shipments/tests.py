@@ -3,13 +3,13 @@
 import uuid
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
+from unittest import mock
 
 from django.contrib.sessions.models import Session
 from django.db import DatabaseError
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
-from unittest import mock
 
 from . import rules
 from .factories import TEST_PASSWORD, act, make_shipment, make_user
@@ -49,10 +49,14 @@ class SignInTests(ViewTestCase):
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('driver_shipments')}")
 
     def test_sign_in_ignores_case_and_routes_by_role(self):
-        response = self.client.post(reverse("login"), {"username": " DREW_Driver ", "password": TEST_PASSWORD}, follow=True)
+        response = self.client.post(
+            reverse("login"), {"username": " DREW_Driver ", "password": TEST_PASSWORD}, follow=True
+        )
         self.assertRedirects(response, reverse("driver_shipments"))
         self.client.logout()
-        response = self.client.post(reverse("login"), {"username": "dana_dispatch", "password": TEST_PASSWORD}, follow=True)
+        response = self.client.post(
+            reverse("login"), {"username": "dana_dispatch", "password": TEST_PASSWORD}, follow=True
+        )
         self.assertRedirects(response, reverse("dispatcher_shipments"))
 
     def test_wrong_password_gets_one_generic_message(self):
@@ -263,11 +267,7 @@ class DispatcherPageTests(ViewTestCase):
         self.assertContains(response, "Correct details")
 
     def test_times_show_in_central_time_on_both_sides_of_dst(self):
-        winter = make_shipment(
-            self.dispatcher, "FDT-2001", pickup=datetime(2026, 12, 8, 18, 0, tzinfo=dt_timezone.utc)
-        )
-        summer = make_shipment(
-            self.dispatcher, "FDT-2002", pickup=datetime(2026, 7, 8, 17, 0, tzinfo=dt_timezone.utc)
-        )
+        winter = make_shipment(self.dispatcher, "FDT-2001", pickup=datetime(2026, 12, 8, 18, 0, tzinfo=dt_timezone.utc))
+        summer = make_shipment(self.dispatcher, "FDT-2002", pickup=datetime(2026, 7, 8, 17, 0, tzinfo=dt_timezone.utc))
         self.assertContains(self.client.get(self.detail_url(winter)), "Dec 8, 2026, 12:00 PM CST")
         self.assertContains(self.client.get(self.detail_url(summer)), "Jul 8, 2026, 12:00 PM CDT")

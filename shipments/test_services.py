@@ -117,7 +117,9 @@ class ReassignTests(ServiceTestCase):
         self.assertEqual(self.shipment.record_version, 4)
         self.assertEqual(self.shipment.current_assignment().driver, self.other_driver)
         self.assertEqual(self.event_count(), 4)
-        self.assertEqual((event.old_values["driver_id"], event.new_values["driver_id"]), (self.driver.pk, self.other_driver.pk))
+        self.assertEqual(
+            (event.old_values["driver_id"], event.new_values["driver_id"]), (self.driver.pk, self.other_driver.pk)
+        )
         self.assertEqual((event.actor, event.summary()), (self.dispatcher, "Reassigned from Drew Patel to Driver Two"))
         ended = self.shipment.assignments.get(driver=self.driver)
         self.assertIsNotNone(ended.ended_at)

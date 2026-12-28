@@ -53,8 +53,13 @@ class ConcurrentSaveTests(TransactionTestCase):
     def test_two_different_saves_from_one_version_one_wins_one_conflicts(self):
         calls = [
             {"shipment_number": "FDT-500", "action": rules.PICKUP, "expected_version": 2, "token": uuid.uuid4()},
-            {"shipment_number": "FDT-500", "action": rules.DELAY, "expected_version": 2, "token": uuid.uuid4(),
-             "note": "Waiting at the dock."},
+            {
+                "shipment_number": "FDT-500",
+                "action": rules.DELAY,
+                "expected_version": 2,
+                "token": uuid.uuid4(),
+                "note": "Waiting at the dock.",
+            },
         ]
         results = self.race(calls, ["FDT-500"])
         saved = [r for r in results if isinstance(r, services.SaveResult)]
@@ -84,15 +89,22 @@ class ConcurrentSaveTests(TransactionTestCase):
         saved = [r for r in results if isinstance(r, services.SaveResult)]
         reused = [r for r in results if isinstance(r, services.TokenReused)]
         self.assertEqual((len(saved), len(reused)), (1, 1), results)
-        statuses = sorted(Shipment.objects.filter(shipment_number__in=["FDT-500", "FDT-501"]).values_list("status", flat=True))
+        statuses = sorted(
+            Shipment.objects.filter(shipment_number__in=["FDT-500", "FDT-501"]).values_list("status", flat=True)
+        )
         self.assertEqual(statuses, sorted([rules.PICKED_UP, rules.PLANNED]))
 
     def test_two_dispatchers_assign_one_shipment_at_once(self):
         make_shipment(self.dispatcher, "FDT-502")
         drivers = [self.driver, make_user("driver_two", "driver")]
         calls = [
-            {"dispatcher": self.dispatcher, "shipment_number": "FDT-502", "driver": driver, "expected_version": 1,
-             "token": uuid.uuid4()}
+            {
+                "dispatcher": self.dispatcher,
+                "shipment_number": "FDT-502",
+                "driver": driver,
+                "expected_version": 1,
+                "token": uuid.uuid4(),
+            }
             for driver in drivers
         ]
         results = self.race(calls, ["FDT-502"], save=services.assign_shipment)
@@ -105,10 +117,20 @@ class ConcurrentSaveTests(TransactionTestCase):
         new_driver = make_user("driver_two", "driver")
         shared = {"shipment_number": "FDT-500", "expected_version": 2}
         calls = [
-            {"save": services.record_driver_action, "driver": self.driver, "action": rules.PICKUP, **shared,
-             "token": uuid.uuid4()},
-            {"save": services.reassign_shipment, "dispatcher": self.dispatcher, "driver": new_driver, **shared,
-             "token": uuid.uuid4()},
+            {
+                "save": services.record_driver_action,
+                "driver": self.driver,
+                "action": rules.PICKUP,
+                **shared,
+                "token": uuid.uuid4(),
+            },
+            {
+                "save": services.reassign_shipment,
+                "dispatcher": self.dispatcher,
+                "driver": new_driver,
+                **shared,
+                "token": uuid.uuid4(),
+            },
         ]
         results = self.race(calls, ["FDT-500"], save=lambda save, **kwargs: save(**kwargs))
         refused = (services.VersionConflict, services.AccessDenied)
