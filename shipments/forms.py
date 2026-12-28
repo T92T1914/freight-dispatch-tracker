@@ -1,3 +1,5 @@
+"""What each shipment form accepts, with one message for each field that is wrong."""
+
 from datetime import datetime
 
 from django import forms

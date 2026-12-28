@@ -1,3 +1,5 @@
+"""One change to Django's session handling, for when the database is down."""
+
 from django.contrib.sessions.middleware import SessionMiddleware
 
 

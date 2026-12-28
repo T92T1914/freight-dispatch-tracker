@@ -1,3 +1,5 @@
+"""The template filter that shows a time in Central Time with CST or CDT."""
+
 from django import template
 
 from .. import central_time

@@ -1,3 +1,5 @@
+"""Addresses for the dispatcher's and the driver's pages, and what counts as a shipment number in one."""
+
 from django.urls import path, register_converter
 
 from .views import detail, dispatcher, driver

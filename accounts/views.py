@@ -1,3 +1,5 @@
+"""The driver account pages, the start page for each role, and the health check."""
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator

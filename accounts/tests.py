@@ -1,3 +1,5 @@
+"""Tests for users, the first dispatcher and the driver account pages."""
+
 from io import StringIO
 from unittest import mock
 

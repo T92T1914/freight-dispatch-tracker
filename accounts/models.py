@@ -1,3 +1,5 @@
+"""One user table for both roles. Usernames are stored in lowercase, so sign in ignores case."""
+
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.validators import RegexValidator
 from django.db import models

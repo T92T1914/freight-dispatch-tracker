@@ -1,3 +1,5 @@
+"""Addresses under /accounts/. Sign in and sign out are Django's own views."""
+
 from django.contrib.auth import views as auth_views
 from django.urls import path
 

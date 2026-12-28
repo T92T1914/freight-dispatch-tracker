@@ -1,3 +1,5 @@
+"""Registers the shipments app with Django."""
+
 from django.apps import AppConfig
 
 

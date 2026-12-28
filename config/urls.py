@@ -1,3 +1,5 @@
+"""The top level addresses. Each app lists its own."""
+
 from django.urls import include, path
 
 from accounts.views import healthz, home

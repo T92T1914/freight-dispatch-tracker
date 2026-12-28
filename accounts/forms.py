@@ -1,3 +1,5 @@
+"""What the driver account form accepts, and the driver picker used on the shipment pages."""
+
 from django import forms
 from django.contrib.auth.forms import BaseUserCreationForm, UsernameField
 
