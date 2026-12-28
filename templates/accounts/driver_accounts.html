@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Drivers | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Drivers</h1>
+  <a class="btn btn-primary tap" href="{% url 'new_driver' %}">New driver</a>
+</div>
+
+{% if page.object_list %}
+  <ul class="list-group">
+    {% for driver in page.object_list %}
+      <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><span class="fw-semibold">{{ driver.display_name }}</span> ({{ driver.username }})</span>
+        {% if driver.is_active %}
+          <span class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary tap" href="{% url 'dispatcher_shipments' %}?driver={{ driver.pk }}">Shipments<span class="visually-hidden"> for {{ driver.display_name }}</span></a>
+            <a class="btn btn-outline-danger tap" href="{% url 'deactivate_driver' driver.pk %}">Deactivate<span class="visually-hidden"> {{ driver.display_name }}</span></a>
+          </span>
+        {% else %}
+          <span class="d-flex flex-wrap align-items-center gap-2">
+            Deactivated
+            <a class="btn btn-outline-secondary tap" href="{% url 'dispatcher_shipments' %}?driver={{ driver.pk }}">Shipments<span class="visually-hidden"> for {{ driver.display_name }}</span></a>
+          </span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% include "shipments/_pagination.html" %}
+{% else %}
+  <div class="alert alert-secondary" role="status">No driver accounts yet.</div>
+{% endif %}
+{% endblock %}

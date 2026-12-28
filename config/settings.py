@@ -92,6 +92,11 @@ DATABASES = {
         "PASSWORD": os.environ.get("DB_PASSWORD", ""),
         "HOST": os.environ.get("DB_HOST", "localhost"),
         "PORT": os.environ.get("DB_PORT", "5432"),
+        # Keep each server thread's connection for a minute instead of opening one per page. The health
+        # check replaces a connection that a database restart has closed. The development server starts
+        # a new thread for every request, so there is nothing to keep there.
+        "CONN_MAX_AGE": 0 if DEBUG else 60,
+        "CONN_HEALTH_CHECKS": True,
         # Fail in seconds when the database is down instead of holding the page open.
         "OPTIONS": {"connect_timeout": 3},
     }

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Deactivate {{ driver.display_name }} | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<p class="mb-2"><a class="tap-link" href="{% url 'driver_accounts' %}">Back to drivers</a></p>
+<h1 class="h3">Deactivate {{ driver.display_name }}?</h1>
+<p>
+  {{ driver.display_name }} ({{ driver.username }}) will be signed out and won't be able to sign in again.
+  Their shipments and history stay on record.
+  <a href="{% url 'dispatcher_shipments' %}?driver={{ driver.pk }}">Check their current shipments</a> first, because
+  anything undelivered needs another driver.
+</p>
+<form method="post" class="d-flex gap-2">
+  {% csrf_token %}
+  <button class="btn btn-danger tap" type="submit">Deactivate</button>
+  <a class="btn btn-outline-secondary tap" href="{% url 'driver_accounts' %}">Cancel</a>
+</form>
+{% endblock %}

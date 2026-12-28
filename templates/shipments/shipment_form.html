@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{% if shipment %}Correct {{ shipment.shipment_number }}{% else %}New shipment{% endif %} | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<p class="mb-2">
+  {% if shipment %}
+    <a class="tap-link" href="{% url 'shipment_detail' shipment.shipment_number %}">Back to {{ shipment.shipment_number }}</a>
+  {% else %}
+    <a class="tap-link" href="{% url 'dispatcher_shipments' %}">Back to shipments</a>
+  {% endif %}
+</p>
+<h1 class="h3 mb-3">{% if shipment %}Correct {{ shipment.shipment_number }}{% else %}New shipment{% endif %}</h1>
+
+{% if shipment %}{% url 'correct_shipment' shipment.shipment_number as reload_url %}{% endif %}
+{% include "shipments/_refusal.html" %}
+{{ form.non_field_errors }}
+
+<form method="post" class="narrow-form" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="token" value="{{ token }}">
+  {% if shipment %}<input type="hidden" name="expected_version" value="{{ version }}">{% endif %}
+  {% for field in form.rows %}
+    {% include "_field.html" %}
+  {% endfor %}
+  <button class="btn btn-primary w-100 tap" type="submit">{% if shipment %}Save correction{% else %}Create shipment{% endif %}</button>
+</form>
+{% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load central %}
 
 {% block title %}My shipments | Freight Dispatch Tracker{% endblock %}
 
@@ -17,9 +18,9 @@
           </div>
           <div class="mt-1">{{ shipment.pickup_location }} to {{ shipment.delivery_location }}</div>
           <div class="text-body-secondary">
-            Pickup {{ shipment.scheduled_pickup|date:"M j, g:i A T" }}<br>
-            Deliver by {{ shipment.scheduled_delivery|date:"M j, g:i A T" }}
-            {% if shipment.latest_update %}<br>Last update {{ shipment.latest_update|date:"M j, g:i A T" }}{% endif %}
+            Pickup {{ shipment.scheduled_pickup|central:"M j, g:i A" }}<br>
+            Deliver by {{ shipment.scheduled_delivery|central:"M j, g:i A" }}
+            {% if shipment.latest_update %}<br>Last update {{ shipment.latest_update|central:"M j, g:i A" }}{% endif %}
           </div>
         </div>
       </a>

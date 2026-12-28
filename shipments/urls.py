@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from . import views
+from .views import detail, dispatcher, driver
 
 
 class ShipmentNumberConverter:
@@ -18,8 +18,13 @@ class ShipmentNumberConverter:
 register_converter(ShipmentNumberConverter, "shipment_number")
 
 urlpatterns = [
-    path("driver/shipments/", views.driver_shipments, name="driver_shipments"),
-    path("shipments/", views.dispatcher_shipments, name="dispatcher_shipments"),
-    path("shipments/<shipment_number:number>/", views.shipment_detail, name="shipment_detail"),
-    path("shipments/<shipment_number:number>/update/", views.record_update, name="record_update"),
+    path("driver/shipments/", driver.driver_shipments, name="driver_shipments"),
+    path("shipments/", dispatcher.dispatcher_shipments, name="dispatcher_shipments"),
+    # Not under shipments/, because NEW is a valid shipment number and has a page of its own.
+    path("new-shipment/", dispatcher.new_shipment, name="new_shipment"),
+    path("shipments/<shipment_number:number>/", detail.shipment_detail, name="shipment_detail"),
+    path("shipments/<shipment_number:number>/update/", driver.record_update, name="record_update"),
+    path("shipments/<shipment_number:number>/correct/", dispatcher.correct_shipment, name="correct_shipment"),
+    path("shipments/<shipment_number:number>/assign/", dispatcher.assign_shipment, name="assign_shipment"),
+    path("shipments/<shipment_number:number>/reassign/", dispatcher.reassign_shipment, name="reassign_shipment"),
 ]

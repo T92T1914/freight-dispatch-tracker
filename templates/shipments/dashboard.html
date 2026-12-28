@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load central %}
+
+{% block title %}Shipments | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-0">Shipments</h1>
+    <p class="text-body-secondary mb-0">As of {{ now|central:"M j, Y, g:i:s A" }}. Reload for newer updates.</p>
+  </div>
+  <a class="btn btn-primary tap" href="{% url 'new_shipment' %}">New shipment</a>
+</div>
+
+{% if summary %}
+<dl class="totals">
+  <div><dt>{% if filtered %}Matching{% else %}All shipments{% endif %}</dt><dd>{{ summary.total }}</dd></div>
+  {% for label, count in summary.by_status %}
+    <div><dt>{{ label }}</dt><dd>{{ count }}</dd></div>
+  {% endfor %}
+  <div class="{% if summary.overdue %}status-overdue{% endif %}"><dt>Overdue</dt><dd>{{ summary.overdue }}</dd></div>
+</dl>
+{% endif %}
+
+<form method="get" class="card card-body mb-3" novalidate>
+  <div class="row g-2">
+    {% for field in form %}
+      <div class="{% if forloop.first %}col-12{% else %}col-6{% endif %} col-lg">{% include "_field.html" %}</div>
+    {% endfor %}
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary tap" type="submit">Apply filters</button>
+    <a class="btn btn-outline-secondary tap" href="{% url 'dispatcher_shipments' %}">Clear</a>
+  </div>
+</form>
+
+{% if page.object_list %}
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Shipments">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Shipment</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Status</th>
+          <th scope="col">Driver</th>
+          <th scope="col">Deliver by</th>
+          <th scope="col">Last update</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for shipment in page.object_list %}
+          <tr>
+            <td><a class="tap-link" href="{% url 'shipment_detail' shipment.shipment_number %}">{{ shipment.shipment_number }}</a></td>
+            <td class="wrap">{{ shipment.customer_label }}</td>
+            <td class="badges">
+              {% include "shipments/_status.html" with status=shipment.status label=shipment.get_status_display %}
+              {% if shipment.overdue %}{% include "shipments/_status.html" with status="overdue" label="Overdue" %}{% endif %}
+            </td>
+            <td class="wrap">{% for assignment in shipment.open_assignments %}{{ assignment.driver.display_name }}{% if not assignment.driver.is_active %} (deactivated){% endif %}{% empty %}Unassigned{% endfor %}</td>
+            <td>{{ shipment.scheduled_delivery|central:"M j, g:i A" }}</td>
+            <td>{{ shipment.latest_update|central:"M j, g:i A" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "shipments/_pagination.html" %}
+{% elif filtered %}
+  <div class="alert alert-secondary" role="status">No shipments match those filters.</div>
+{% elif summary %}
+  <div class="alert alert-secondary" role="status">No shipments yet. Create the first one with New shipment.</div>
+{% endif %}
+{% endblock %}

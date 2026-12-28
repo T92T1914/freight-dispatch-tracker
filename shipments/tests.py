@@ -253,6 +253,15 @@ class DispatcherPageTests(ViewTestCase):
         self.assertContains(response, "FDT-1001")
         self.assertNotContains(response, "Update this shipment")
 
+    def test_delivered_shipment_offers_no_driver_form(self):
+        self.assertContains(self.client.get(self.detail_url(self.mine)), "Move to another driver")
+        for action in (rules.PICKUP, rules.TRANSIT, rules.DELIVER):
+            act(self.driver, self.mine, action)
+        response = self.client.get(self.detail_url(self.mine))
+        self.assertNotContains(response, "Move to another driver")
+        self.assertNotContains(response, "Assign a driver")
+        self.assertContains(response, "Correct details")
+
     def test_times_show_in_central_time_on_both_sides_of_dst(self):
         winter = make_shipment(
             self.dispatcher, "FDT-2001", pickup=datetime(2026, 12, 8, 18, 0, tzinfo=dt_timezone.utc)

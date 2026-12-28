@@ -1,8 +1,8 @@
-"""Driver update rules, kept as plain Python with no Django imports.
+"""Shipment status rules, kept as plain Python with no Django imports.
 
-These functions decide whether a driver's requested action is allowed and what
-it would change. They never touch the database. The save service in
-services.py calls them inside its transaction, after it has locked the row.
+These functions decide whether a requested action is allowed and what it would
+change. They never touch the database. The save service in services.py calls
+them inside its transaction, after it has locked the row.
 """
 
 from dataclasses import dataclass
@@ -105,3 +105,22 @@ def next_progress_action(status):
 
 def can_report_delay(status):
     return status in STATUS_ORDER and status != DELIVERED
+
+
+def check_assignment(status, has_driver):
+    """FR8: a first assignment needs a Planned shipment that nobody has."""
+    if status != PLANNED or has_driver:
+        raise RuleViolation("Only an unassigned Planned shipment can take a first assignment.")
+
+
+def check_reassignment(status, has_driver):
+    """FR9: any shipment that has a driver can move to another one until it is delivered."""
+    if status == DELIVERED:
+        raise RuleViolation("A delivered shipment can't be reassigned.")
+    if not has_driver:
+        raise RuleViolation("This shipment has no driver yet, so assign one first.")
+
+
+def is_overdue(status, scheduled_delivery, now):
+    """FR20: late means the delivery time has passed and the shipment isn't delivered."""
+    return status != DELIVERED and scheduled_delivery < now
