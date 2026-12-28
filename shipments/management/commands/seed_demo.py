@@ -30,16 +30,17 @@ LOAD_TEST_SHIPMENTS, LOAD_TEST_DRIVERS, LOAD_TEST_DISPATCHERS = 500, 25, 3
 
 DELAY_NOTE = "Lane closure near the river bridge. Running about 90 minutes behind."
 
-# number, customer, pickup, delivery, hours from 8 AM today to pickup, hours in transit, driver, driver actions
+# number, customer, pickup, delivery, hours from now to pickup, hours in transit, driver, driver actions
+# FDT-1003 is always an hour late, so the dashboard has something overdue to show.
 SHIPMENTS = [
     ("FDT-1001", "Cedar Hollow Foods", "Memphis, TN", "Nashville, TN", 2, 5, "drew_driver", []),
-    ("FDT-1002", "Bluegate Hardware", "Jackson, MS", "Memphis, TN", 1, 4, "drew_driver", [rules.PICKUP]),
+    ("FDT-1002", "Bluegate Hardware", "Jackson, MS", "Memphis, TN", -1, 4, "drew_driver", [rules.PICKUP]),
     (
         "FDT-1003",
         "Lakeside Paper Co.",
         "Little Rock, AR",
         "Huntsville, AL",
-        -3,
+        -10,
         9,
         "drew_driver",
         [rules.PICKUP, rules.TRANSIT, rules.DELAY],
@@ -49,7 +50,7 @@ SHIPMENTS = [
         "Summit Tile",
         "Chattanooga, TN",
         "Birmingham, AL",
-        -8,
+        -12,
         3,
         "riley_driver",
         [rules.PICKUP, rules.TRANSIT, rules.DELIVER],
@@ -145,7 +146,7 @@ class Command(BaseCommand):
                 username: User.objects.create_user(username, password=password, display_name=name, role=role)
                 for username, name, role in ACCOUNTS
             }
-            start = timezone.localtime().replace(hour=8, minute=0, second=0, microsecond=0)
+            start = timezone.localtime().replace(minute=0, second=0, microsecond=0)
             for number, customer, origin, destination, offset, hours, driver, actions in SHIPMENTS:
                 pickup = start + timedelta(hours=offset)
                 route = (customer, origin, destination, pickup, pickup + timedelta(hours=hours))

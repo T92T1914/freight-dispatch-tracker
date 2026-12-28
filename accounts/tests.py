@@ -1,8 +1,11 @@
+from io import StringIO
 from unittest import mock
 
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.management.commands import createsuperuser
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
@@ -51,6 +54,28 @@ class AccountTests(TestCase):
         user = User.objects.create_user("hash_check", password="river-tile-58", display_name="Hash", role="driver")
         self.assertTrue(user.password.startswith("pbkdf2_sha256$"))
         self.assertNotIn("river-tile-58", user.password)
+
+
+class FirstDispatcherTests(TestCase):
+    def test_readme_command_creates_a_dispatcher_who_can_sign_in(self):
+        terminal = mock.Mock()
+        terminal.isatty.return_value = True
+        passwords = iter(["too-short", "too-short", TEST_PASSWORD, TEST_PASSWORD])
+        with (
+            mock.patch.object(createsuperuser.getpass, "getpass", side_effect=lambda *prompt: next(passwords)),
+            mock.patch("builtins.input", return_value="n"),  # The answer to "Bypass password validation?"
+        ):
+            call_command(
+                "createsuperuser",
+                username="first_dispatch",
+                display_name="First Dispatcher",
+                role="dispatcher",
+                stdin=terminal,
+                stdout=StringIO(),
+                stderr=StringIO(),
+            )
+        self.client.post(reverse("login"), {"username": "first_dispatch", "password": TEST_PASSWORD})
+        self.assertEqual(self.client.get(reverse("new_driver")).status_code, 200)
 
 
 class DriverAccountPageTests(TestCase):
