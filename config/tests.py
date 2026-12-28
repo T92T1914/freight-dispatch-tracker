@@ -74,6 +74,13 @@ class DatabaseOutageTests(TestCase):
         self.assertContains(response, "Something went wrong on our side", status_code=500)
         self.assertContains(response, "Check its status and history before you resend", status_code=500)
 
+    def test_a_failed_page_waits_for_the_database_only_once(self):
+        client = Client(raise_request_exception=False)
+        client.force_login(make_user("drew_driver", "driver"))
+        with database_down() as attempts, self.assertLogs("django.request", level="ERROR"):
+            client.get(reverse("driver_shipments"))
+        self.assertEqual(attempts.call_count, 1)
+
     def test_health_check_follows_the_database(self):
         response = self.client.get("/healthz")
         self.assertEqual((response.status_code, response.json()), (200, {"status": "ok"}))
