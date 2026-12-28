@@ -1,29 +1,25 @@
 {% extends "base.html" %}
+{% load central %}
 
 {% block title %}{{ shipment.shipment_number }} | Freight Dispatch Tracker{% endblock %}
 
 {% block content %}
 <p class="mb-2">
   {% if user.is_driver %}
-    <a href="{% url 'driver_shipments' %}">Back to my shipments</a>
+    <a class="tap-link" href="{% url 'driver_shipments' %}">Back to my shipments</a>
   {% else %}
-    <a href="{% url 'dispatcher_shipments' %}">Back to all shipments</a>
+    <a class="tap-link" href="{% url 'dispatcher_shipments' %}">Back to all shipments</a>
   {% endif %}
 </p>
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
   <h1 class="h3 m-0">{{ shipment.shipment_number }}</h1>
   {% include "shipments/_status.html" with status=shipment.status label=status_label %}
+  {% if overdue %}{% include "shipments/_status.html" with status="overdue" label="Overdue" %}{% endif %}
 </div>
 
-{% if error %}
-  <div class="alert {% if conflict %}alert-warning{% else %}alert-danger{% endif %}" role="alert">
-    {{ error }}
-    {% if conflict %}
-      <a class="alert-link d-inline-block mt-1" href="{% url 'shipment_detail' shipment.shipment_number %}">Reload this shipment</a>
-    {% endif %}
-  </div>
-{% endif %}
+{% url 'shipment_detail' shipment.shipment_number as reload_url %}
+{% include "shipments/_refusal.html" %}
 
 <div class="row g-3">
   <div class="col-12 col-lg-6">
@@ -33,14 +29,19 @@
           <dt class="col-5">Customer</dt><dd class="col-7">{{ shipment.customer_label }}</dd>
           <dt class="col-5">Pickup</dt>
           <dd class="col-7">{{ shipment.pickup_location }}<br>
-            <span class="text-body-secondary">{{ shipment.scheduled_pickup|date:"M j, Y, g:i A T" }}</span></dd>
+            <span class="text-body-secondary">{{ shipment.scheduled_pickup|central }}</span></dd>
           <dt class="col-5">Delivery</dt>
           <dd class="col-7">{{ shipment.delivery_location }}<br>
-            <span class="text-body-secondary">{{ shipment.scheduled_delivery|date:"M j, Y, g:i A T" }}</span></dd>
+            <span class="text-body-secondary">{{ shipment.scheduled_delivery|central }}</span></dd>
           <dt class="col-5">Driver</dt>
-          <dd class="col-7">{% if current %}{{ current.driver.display_name }}{% else %}Unassigned{% endif %}</dd>
+          <dd class="col-7">
+            {% if current %}{{ current.driver.display_name }}{% if not current.driver.is_active %} (deactivated){% endif %}{% else %}Unassigned{% endif %}
+          </dd>
           <dt class="col-5">Record version</dt><dd class="col-7 mb-0">{{ shipment.record_version }}</dd>
         </dl>
+        {% if user.is_dispatcher %}
+          <a class="btn btn-outline-primary w-100 tap mt-3" href="{% url 'correct_shipment' shipment.shipment_number %}">Correct details</a>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -74,6 +75,26 @@
             <div id="note_help" class="form-text mb-2">The status stays the same. Up to {{ note_max }} characters.</div>
             <button class="btn btn-outline-secondary w-100 tap" type="submit">Report a delay</button>
           </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if assign_url %}
+  <div class="col-12 col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">{% if current %}Move to another driver{% else %}Assign a driver{% endif %}</h2>
+        <form method="post" action="{% url assign_url shipment.shipment_number %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="expected_version" value="{{ shipment.record_version }}">
+          <input type="hidden" name="token" value="{{ assign_token }}">
+          {% include "_field.html" with field=assignment_form.driver %}
+          <button class="btn btn-primary w-100 tap" type="submit">{% if current %}Reassign{% else %}Assign{% endif %}</button>
+        </form>
+        {% if current %}
+          <p class="form-text mb-0">{{ current.driver.display_name }} loses access right away. The status and history stay.</p>
         {% endif %}
       </div>
     </div>

@@ -1,0 +1,8 @@
+{% if refusal %}
+  <div class="alert {% if refusal.conflict %}alert-warning{% else %}alert-danger{% endif %}" role="alert">
+    {{ refusal.message }}
+    {% if refusal.conflict %}
+      <a class="alert-link d-inline-block mt-1" href="{{ reload_url }}">Reload this shipment</a>
+    {% endif %}
+  </div>
+{% endif %}

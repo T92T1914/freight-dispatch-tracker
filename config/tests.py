@@ -5,6 +5,7 @@ test client never opens a new database connection, serves a static file or
 sits behind a proxy.
 """
 
+import http.client
 import importlib.util
 import io
 import logging
@@ -16,11 +17,13 @@ from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
+from django.core.handlers.wsgi import WSGIRequest
 from django.core.management import call_command
 from django.db import OperationalError, connection
 from django.db.backends.utils import CursorWrapper
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from waitress import create_server
 
 from shipments.factories import TEST_PASSWORD, make_user
 
@@ -71,6 +74,13 @@ class DatabaseOutageTests(TestCase):
         self.assertContains(response, "Something went wrong on our side", status_code=500)
         self.assertContains(response, "Check its status and history before you resend", status_code=500)
 
+    def test_a_failed_page_waits_for_the_database_only_once(self):
+        client = Client(raise_request_exception=False)
+        client.force_login(make_user("drew_driver", "driver"))
+        with database_down() as attempts, self.assertLogs("django.request", level="ERROR"):
+            client.get(reverse("driver_shipments"))
+        self.assertEqual(attempts.call_count, 1)
+
     def test_health_check_follows_the_database(self):
         response = self.client.get("/healthz")
         self.assertEqual((response.status_code, response.json()), (200, {"status": "ok"}))
@@ -89,7 +99,7 @@ class CrashLogTests(TestCase):
         for stream in streams:
             stream.start()
             self.addCleanup(stream.stop)
-        with mock.patch("shipments.views.Paginator", side_effect=RuntimeError("simulated crash")):
+        with mock.patch("shipments.views.driver.Paginator", side_effect=RuntimeError("simulated crash")):
             self.assertEqual(client.get(reverse("driver_shipments")).status_code, 500)
         self.assertIn(reverse("driver_shipments"), log.getvalue())
         self.assertIn("RuntimeError: simulated crash", log.getvalue())
@@ -151,6 +161,29 @@ class HttpsProxyTests(TestCase):
         with self.assertLogs("django.security.csrf", level="WARNING"):
             status = self.sign_in(loaded, host="dispatch.example.com", origin="https://elsewhere.example.net")
         self.assertEqual(status, 403)
+
+    def test_waitress_passes_the_header_on_only_from_a_trusted_proxy(self):
+        # Waitress removes X-Forwarded-Proto by default, so Django never sees it without the README's two options.
+        def app(environ, start_response):
+            start_response("200 OK", [])
+            return [b"https" if WSGIRequest(environ).is_secure() else b"http"]
+
+        def answer(**options):
+            server = create_server(app, host="127.0.0.1", port=0, **options)
+            thread = threading.Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                site = http.client.HTTPConnection("127.0.0.1", server.effective_port, timeout=10)
+                site.request("GET", "/", headers={"X-Forwarded-Proto": "https"})
+                return site.getresponse().read()
+            finally:
+                site.close()
+                server.close()
+
+        trusted = {"trusted_proxy": "127.0.0.1", "trusted_proxy_headers": "x-forwarded-proto"}
+        with override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https")):
+            self.assertEqual(answer(), b"http")
+            self.assertEqual(answer(**trusted), b"https")
 
     def test_the_proxy_header_is_ignored_unless_it_is_turned_on(self):
         self.assertFalse(hasattr(load_settings(), "SECURE_PROXY_SSL_HEADER"))

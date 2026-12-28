@@ -1,7 +1,19 @@
 /* Small additions on top of Bootstrap. */
 
 body {
+  --bs-link-color-rgb: 10, 88, 202;
+  --bs-link-hover-color-rgb: 8, 66, 152;
   background: #f5f6f8;
+}
+
+/* Bootstrap makes help text and badges smaller than body text. On a phone in a truck they shouldn't be. */
+.form-text,
+.badge.status {
+  font-size: 1rem;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #565e64;
 }
 
 .app-nav {
@@ -13,9 +25,89 @@ body {
   color: #fff;
 }
 
+.app-nav .navbar-brand {
+  align-items: center;
+  display: inline-flex;
+  min-height: 44px;
+}
+
+.app-nav .nav-link {
+  color: #fff;
+  padding-inline: 0.75rem;
+}
+
+.app-nav :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
 /* Touch targets at least 44 px tall for drivers using a phone. */
 .tap {
   min-height: 44px;
+}
+
+a.btn.tap,
+.nav-link.tap {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+}
+
+.tap-link {
+  align-items: center;
+  display: inline-flex;
+  min-height: 44px;
+}
+
+.narrow-form {
+  max-width: 34rem;
+}
+
+.errorlist {
+  color: #b02a37;
+  font-weight: 600;
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.totals > div {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+  flex: 1 1 6.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.totals dt {
+  font-weight: 400;
+}
+
+.totals dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.table td,
+.table th {
+  white-space: nowrap;
+}
+
+.table td.badges {
+  white-space: normal;
+}
+
+.table td.wrap {
+  min-width: 9rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .shipment-card {
@@ -50,6 +142,12 @@ body {
 .status-delivered {
   background: #d1e7dd;
   color: #0a3622;
+}
+
+.status-overdue,
+.totals > .status-overdue {
+  background: #f8d7da;
+  color: #58151c;
 }
 
 .history-note {

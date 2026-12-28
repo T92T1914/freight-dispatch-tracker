@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}New driver | Freight Dispatch Tracker{% endblock %}
+
+{% block content %}
+<p class="mb-2"><a class="tap-link" href="{% url 'driver_accounts' %}">Back to drivers</a></p>
+<h1 class="h3 mb-3">New driver</h1>
+{{ form.non_field_errors }}
+<form method="post" class="narrow-form" novalidate>
+  {% csrf_token %}
+  {% for field in form %}
+    {% include "_field.html" %}
+  {% endfor %}
+  <button class="btn btn-primary w-100 tap" type="submit">Create driver</button>
+</form>
+{% endblock %}

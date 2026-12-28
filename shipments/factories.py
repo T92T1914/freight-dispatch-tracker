@@ -33,10 +33,35 @@ def make_shipment(dispatcher, number, *, driver=None, pickup=DEFAULT_PICKUP, hou
         "scheduled_delivery": pickup + timedelta(hours=hours),
     }
     fields.update(overrides)
-    shipment = services.create_shipment(dispatcher, **fields)
+    shipment = services.create_shipment(dispatcher, token=uuid.uuid4(), **fields).shipment
     if driver is not None:
-        shipment = services.assign_shipment(dispatcher, shipment.shipment_number, driver)
+        shipment = assign(dispatcher, shipment, driver).shipment
     return shipment
+
+
+def assign(dispatcher, shipment, driver, *, reassign=False, token=None, expected_version=None):
+    """Assign or reassign against the shipment's current version unless told otherwise."""
+    shipment.refresh_from_db()
+    save = services.reassign_shipment if reassign else services.assign_shipment
+    return save(
+        dispatcher,
+        shipment.shipment_number,
+        driver,
+        expected_version=shipment.record_version if expected_version is None else expected_version,
+        token=token or uuid.uuid4(),
+    )
+
+
+def correct(dispatcher, shipment, *, token=None, expected_version=None, **details):
+    """Correct some fields against the shipment's current version unless told otherwise."""
+    shipment.refresh_from_db()
+    return services.correct_shipment(
+        dispatcher,
+        shipment.shipment_number,
+        expected_version=shipment.record_version if expected_version is None else expected_version,
+        token=token or uuid.uuid4(),
+        **details,
+    )
 
 
 def act(driver, shipment, action, *, note="", token=None, expected_version=None):
